@@ -51,14 +51,43 @@ IPC: 4,465,156,134 instructions / 1,315,794,798 cycles ≈ 3.39
 Wall time: 0.532s ± 0.19%
 
 **Interpretation:** L2D miss rate dropped ~87% (0.45% → 0.057%), confirming
-the tiling hypothesis — working sets are staying resident well enough that
-L2 is rarely touched. Instruction count rose ~7% (tile-loop bookkeeping,
-uncompensated at `-O0`), which combined with a slightly higher L1D miss
+the tiling hypothesis — L2 is accessed about as often as before (it still
+catches every L1 miss), but the tiles now fit well enough that L2 itself
+almost never has to fall through to L3/memory. Instruction count rose
+~7% (tile-loop bookkeeping, uncompensated at `-O0`), which combined
+with a slightly higher L1D miss
 rate (three live 8KB tiles approach the 64KB L1D capacity) limits the net
 wall-clock gain to ~4% despite the much healthier cache behavior. IPC rose
 from 3.08 to 3.39. This is a case where the memory-hierarchy win is real
 but only partially converts to wall-clock time at `-O0` — worth
 re-measuring once compiler optimization is layered on in later stages.
+
+### Block-size sweep (16 / 32 / 64)
+
+`matmul_blocked` takes the block size as an argument (`./bin/matmul_blocked <block>`,
+default 32). Sweeping it isolates the tile-size tradeoff: small tiles fit
+the 64KB L1D more comfortably; large tiles amortize each L2/L3 round trip
+over more arithmetic before the tile is evicted.
+
+| Block | Tile size (3 arrays) | Time (s) | L1D miss rate | L2D miss rate | IPC |
+|---|---|---|---|---|---|
+| 16 | 6KB | **0.510** | **3.37%** | 0.077% | **3.79** |
+| 32 | 24KB | 0.539 | 5.59% | 0.055% | 3.46 |
+| 64 | 96KB | 0.525 | 4.78% | **0.033%** | 3.48 |
+
+**Interpretation:** block=16 wins on wall time and IPC — its 6KB working
+set (A+B+C tiles combined) leaves plenty of headroom in the 64KB L1D, so
+L1D misses stay lowest. Block=64's 96KB working set already exceeds the
+L1D outright, yet it posts the *lowest* L2D miss rate: each L3/memory
+fetch there is reused over far more multiply-adds before eviction (see
+Stage 2 discussion above), so fewer fetches are needed relative to total
+L2 traffic — but that L2-side win doesn't outweigh the L1D pressure, so
+block=64 still loses to block=16 on wall time. Block=32 (the original
+hypothesis) turns out to be the worst of the three on both time and L1D
+miss rate — large enough to start crowding the L1D without buying enough
+extra L2 benefit to compensate. Takeaway: L1D residency and L2
+amortization pull in opposite directions as block size grows, and at
+`-O0` the L1D side dominates.
 
 ## Notes on Methodology
 - Correctness checked via known-value test: A=1.0, B=2.0 → every C

@@ -1,0 +1,32 @@
+=== matmul_blocked_32 — Sat Aug  8 01:08:09 UTC 2026 ===
+=== Correctness check ===
+block=32 C[0]=1024.000000 C[last]=1024.000000
+
+=== perf stat (15 runs) ===
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+block=32 C[0]=1024.000000 C[last]=1024.000000
+
+ Performance counter stats for './bin/matmul_blocked 32' (15 runs):
+
+        1333919335      cycles                                                                  ( +-  0.19% )  (49.94%)
+        4609493441      instructions                                                            ( +-  0.03% )  (49.92%)
+         134092883      l1d_cache_refill                                                        ( +-  0.20% )  (50.01%)
+        2400208364      l1d_cache                                                               ( +-  0.05% )  (33.38%)
+            167959      l2d_cache_refill                                                        ( +-  2.35% )  (33.39%)
+         308041800      l2d_cache                                                               ( +-  0.10% )  (33.31%)
+
+       0.538927147 +- 0.000955124 seconds time elapsed  ( +-  0.18% )
+

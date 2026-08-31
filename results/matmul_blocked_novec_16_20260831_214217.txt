@@ -1,0 +1,35 @@
+=== matmul_blocked_novec_16 — Mon Aug 31 21:42:17 UTC 2026 ===
+=== Correctness check ===
+block=16 C[0]=1024.000000 C[last]=1024.000000
+
+=== perf stat (15 runs) ===
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+
+ Performance counter stats for './bin/matmul_blocked_novec 16' (15 runs):
+
+         174332356      cycles                                                                  ( +-  0.09% )  (49.24%)
+        1038462558      instructions                                                            ( +-  0.08% )  (49.24%)
+          15597051      l1d_cache_refill                                                        ( +-  0.12% )  (49.54%)
+         291797205      l1d_cache                                                               ( +-  0.23% )  (33.84%)
+            168913      l2d_cache_refill                                                        ( +-  0.78% )  (33.85%)
+          33499693      l2d_cache                                                               ( +-  0.08% )  (33.53%)
+
+       0.071700912 +- 0.000063161 seconds time elapsed  ( +-  0.09% )
+
+=== Summary ===
+Time (s)     L1D miss rate  L2D miss rate  IPC     
+0.071700912  5.345%         0.504%         5.957   

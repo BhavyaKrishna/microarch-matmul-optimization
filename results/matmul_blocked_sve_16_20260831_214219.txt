@@ -1,0 +1,35 @@
+=== matmul_blocked_sve_16 — Mon Aug 31 21:42:19 UTC 2026 ===
+=== Correctness check ===
+block=16 C[0]=1024.000000 C[last]=1024.000000
+
+=== perf stat (15 runs) ===
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+
+ Performance counter stats for './bin/matmul_blocked_sve 16' (15 runs):
+
+         175465846      cycles                                                                  ( +-  0.11% )  (49.66%)
+         375258915      instructions                                                            ( +-  0.07% )  (49.63%)
+          16844529      l1d_cache_refill                                                        ( +-  0.16% )  (49.86%)
+         192234459      l1d_cache                                                               ( +-  0.13% )  (33.57%)
+            146985      l2d_cache_refill                                                        ( +-  1.35% )  (33.57%)
+          37182351      l2d_cache                                                               ( +-  0.31% )  (33.36%)
+
+       0.072228703 +- 0.000105097 seconds time elapsed  ( +-  0.15% )
+
+=== Summary ===
+Time (s)     L1D miss rate  L2D miss rate  IPC     
+0.072228703  8.762%         0.395%         2.139   

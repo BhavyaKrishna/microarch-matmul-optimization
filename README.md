@@ -18,7 +18,7 @@ PMU counters (AWS Graviton3 / Neoverse V1) and gem5 simulation to validate
 | 1. Naive baseline | 0.552 | 4.61% | 0.45% | 3.08 | Column-wise access to B |
 | 2. Cache blocking | 0.532 | 5.97% | 0.057% | 3.39 | 32×32 tiles |
 | 3. Branch prediction | TBD | TBD | TBD | TBD | |
-| 4. Vectorization | TBD | TBD | TBD | TBD | |
+| 4. Vectorization | 0.059 | 5.97% | 0.52% | 4.90 | `-O3`, NEON auto-vec, block=16 |
 
 ## Stage 1: Naive Baseline
 
@@ -88,6 +88,67 @@ miss rate — large enough to start crowding the L1D without buying enough
 extra L2 benefit to compensate. Takeaway: L1D residency and L2
 amortization pull in opposite directions as block size grows, and at
 `-O0` the L1D side dominates.
+
+## Stage 4: Compiler Optimization & Vectorization
+
+Stages 1-2 held `-O0` fixed to isolate the algorithmic effect of blocking.
+This stage instead holds the algorithm fixed (`matmul_blocked`, block=16 —
+the winner of the Stage 2 sweep) and varies compiler flags, to separate
+*general* optimization (register allocation, scheduling — nothing
+algorithm-specific) from vectorization specifically, and to compare two
+vector ISAs available on Neoverse V1: 128-bit NEON and 256-bit SVE
+(vector length confirmed via `prctl(PR_SVE_GET_VL)`: 32 bytes = 4 doubles/vector,
+vs. NEON's fixed 2 doubles/vector).
+
+**Hypothesis:** most of the `-O0`-to-optimized gap is `-O0` itself being
+pathological (reloading every value from memory instead of using
+registers), not vectorization. Vectorization should add a further,
+smaller win on top — and SVE's wider vectors should beat NEON's.
+
+**Measured** (15-run mean via `perf stat -r 15`, all at block=16):
+
+| Build | Time (s) | Speedup vs `-O0` | IPC | L1D miss rate | L2D miss rate | Instructions |
+|---|---|---|---|---|---|---|
+| `-O0` | 0.509 | 1.00× | 3.80 | 3.37% | 0.075% | 4.79B |
+| `-O2` | 0.072 | 7.05× | 5.91 | 5.32% | 0.49% | 1.04B |
+| `-O3`, vectorization disabled | 0.074 | 6.87× | 5.74 | 5.15% | 0.64% | 1.03B |
+| `-O3`, NEON auto-vec | **0.059** | **8.69×** | 4.90 | 5.97% | 0.52% | 0.69B |
+| `-O3`, SVE auto-vec | 0.072 | 7.12× | 2.17 | 8.86% | 0.42% | 0.38B |
+
+(NEON vs. no-vectorization confirmed by disassembly, not just flags: the
+NEON binary's inner loop contains `fmla v1.2d, v0.2d, v4.2d` fed by a
+16-byte `ldr q4, [x2], #16`; the SVE binary instead shows predicated SVE
+instructions — `whilelo p2.d, ...`, `ld1d {z4.d}, p0/z, ...`,
+`fmla z0.d, p0/m, z1.d, z4.d`; the non-vectorized build has neither.)
+
+**Interpretation:** the hypothesis's first half holds — `-O2` and `-O3`
+without vectorization land within noise of each other (6.87× and
+7.05×), all
+from eliminating `-O0`'s reload-every-statement overhead (instruction
+count drops 4.6× before any SIMD is involved). NEON vectorization adds a
+further, genuine win on top: instructions drop another 33% and wall time
+falls by 20.9% relative to the non-vectorized `-O3` build (0.074s →
+0.059s — a 1.26× speedup ratio; not the same number as "26% less time,"
+which it isn't).
+
+The second half of the hypothesis — SVE beating NEON — is **wrong**.
+Despite 2× the vector width and the fewest instructions of any build
+(0.38B, ~45% fewer than NEON's 0.69B), SVE is slower than NEON (0.072s
+vs. 0.059s) and even slightly slower than plain `-O2`. Its IPC (2.17) is
+by far the lowest of any build, and its L1D miss rate (8.86%) is the
+highest — the wider 256-bit loads and predicate bookkeeping (`whilelo`
+per iteration) appear to cost more in stalls than the halved instruction
+count saves, at this block size. This is a case where "fewer
+instructions" and "faster" diverge, and it's worth re-testing at other
+block sizes before concluding SVE is a net loss here — a 16×16 tile may
+simply be too small to amortize SVE's per-loop predicate setup.
+
+
+**Caveat:** the `-O2`/`-O3` binaries here were built directly with `gcc`
+outside the Makefile (which still only builds `-O0`, matching Stages
+1-2's methodology). If this comparison becomes a permanent fixture rather
+than a one-off, it should get dedicated Makefile targets for
+reproducibility.
 
 ## Notes on Methodology
 - Correctness checked via known-value test: A=1.0, B=2.0 → every C

@@ -1,0 +1,35 @@
+=== matmul_blocked_vec_16 — Thu Aug 20 06:56:29 UTC 2026 ===
+=== Correctness check ===
+block=16 C[0]=1024.000000 C[last]=1024.000000
+
+=== perf stat (15 runs) ===
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+block=16 C[0]=1024.000000 C[last]=1024.000000
+
+ Performance counter stats for './bin/matmul_blocked_vec 16' (15 runs):
+
+         140652431      cycles                                                                  ( +-  0.14% )  (48.27%)
+         689265084      instructions                                                            ( +-  0.18% )  (49.59%)
+          13402922      l1d_cache_refill                                                        ( +-  0.18% )  (51.31%)
+         224554625      l1d_cache                                                               ( +-  0.14% )  (34.49%)
+            152671      l2d_cache_refill                                                        ( +-  1.04% )  (33.16%)
+          29440796      l2d_cache                                                               ( +-  0.34% )  (31.45%)
+
+       0.058597254 +- 0.000088836 seconds time elapsed  ( +-  0.15% )
+
+=== Summary ===
+Time (s)     L1D miss rate  L2D miss rate  IPC     
+0.058597254  5.969%         0.519%         4.900   
